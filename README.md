@@ -77,27 +77,17 @@ Two export formats for leaving behind after a meeting:
 
 ## Architecture
 
-```
-┌─────────────────────────────────────┐
-│         React Frontend (Vercel)     │
-│  Input Form → Results → Chat Panel  │
-│  Tier Comparison → PDF Export       │
-└──────────────────┬──────────────────┘
-                   │
-┌──────────────────▼──────────────────┐
-│        FastAPI Backend (Railway)    │
-│  /calculate  → pure Python math     │
-│  /analyze    → 3 LLM agents         │
-│  /chat       → tool-calling agent   │
-│  /pitch      → audience generator   │
-│  /review/*   → usage analytics      │
-└──────────┬───────────────┬──────────┘
-           │               │
-┌──────────▼──────┐ ┌──────▼──────────┐
-│  Anthropic API  │ │ Supabase Postgres│
-│  Haiku: chat    │ │ Sessions, logs,  │
-│  Sonnet: analysis│ │ chat history    │
-└─────────────────┘ └─────────────────┘
+```mermaid
+flowchart TD
+    A["React Frontend\nVercel\nInput Form · Results · Chat Panel · PDF Export"] --> B["FastAPI Backend\nRailway"]
+    B --> C["/calculate\nPure Python math\nDeterministic ROI model"]
+    B --> D["/analyze\n3 LLM agents\nNarrative · Talking points · Objections"]
+    B --> E["/chat\n11-tool Claude agent\nLive what-if questions"]
+    B --> F["/pitch\nAudience generator\nCFO · COO · CNO · OR Manager"]
+    B --> G["Supabase Postgres\nSessions · Logs · Chat history"]
+    D --> H["Anthropic API\nClaude Sonnet — analysis & pitch\nClaude Haiku — chat"]
+    E --> H
+    F --> H
 ```
 
 ---
