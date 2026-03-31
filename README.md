@@ -43,16 +43,25 @@ A deterministic Python model that takes facility-specific inputs (OR count, case
 
 Key design decision: **all math happens in Python, never in the LLM.** LLMs hallucinate arithmetic. The AI layer only interprets, narrates, and generates talking points — it never touches a number.
 
-### AI Analysis Layer
-After calculating, reps can trigger an AI analysis that produces:
-- Input quality assessment (flags if a facility's numbers seem off)
-- Recommended scenario based on the facility's profile
-- Customer-facing ROI narrative
-- Sales talking points
-- Objection responses
+### AI Analysis Layer — Three Distinct Agents
+After calculating, reps trigger an analysis pipeline running three separate Claude Sonnet agents in parallel:
+
+- **Analyst** — assesses input quality (good/fair/poor), flags unusual metrics, and recommends the most credible scenario for this facility's profile
+- **Narrator** — generates the customer-facing ROI narrative and product tier comparison section
+- **Advisor** — produces sales talking points and pre-written objection responses (EHR comparison, timeline to results, surgeon engagement, "numbers seem optimistic")
+
+### Facility Profile Detection
+Before generating any output, the calculator classifies the facility into one of four profiles that shape the entire analysis:
+
+| Profile | Trigger | Effect |
+|---------|---------|--------|
+| Standard | Typical metrics | Balanced projections |
+| High-opportunity | Low utilization | Emphasizes upside potential |
+| Optimized | Already high-performing | Focuses on maintenance and governance value |
+| Governance-focused | High OR util + low block util | Special edge case: facility is good at backfilling but has a governance gap — triggers a different implementation roadmap |
 
 ### Conversational What-If Agent
-A slide-out chat panel backed by an 11-tool Claude agent. Reps can ask natural language questions mid-conversation:
+A slide-out chat panel backed by a 12-tool Claude agent. Reps can ask natural language questions mid-conversation:
 - *"What if they had 15 ORs instead of 10?"*
 - *"How does their cancellation rate compare to benchmark?"*
 - *"What's the biggest opportunity for this facility?"*
@@ -60,18 +69,25 @@ A slide-out chat panel backed by an 11-tool Claude agent. Reps can ask natural l
 
 This was the feature that changed how reps use the tool — it shifted it from a presentation artifact into a live discovery tool.
 
-### Audience-Specific Pitch Prep
-One-click generation of meeting prep tailored to the specific buyer:
-- CFO → financial ROI, payback period, budget framing
-- COO → operational efficiency, capacity impact
-- CNO → staff workflow, overtime reduction
-- OR Manager → daily operational improvements
-- CEO/Chief of Staff → strategic positioning
+### Value Opportunity Explorer
+An interactive panel with live sliders for block utilization improvement, cancellation rate target, FCOTS improvement, and turnover reduction. As reps move the sliders, capacity value, cancellation savings, and overtime savings recalculate in real time. Includes a toggle for contribution margin mode (for facilities where marginal case revenue ≠ full revenue).
+
+### Dashboard Guidance & Playbook System
+The chat agent has access to detailed playbooks for 10 dashboards (Block Utilization, Surgeon Scorecard, Cancellations, FCOTS, Turnover, OR Utilization, and more). Each playbook includes what the dashboard shows, why it matters, patterns to look for, and sample dialogue reps can use in discovery. This turns the tool from a calculator into a conversation guide.
+
+### Audience-Specific Pitch Prep — 3-Step Wizard
+Pitch generation is a guided 3-step flow:
+1. **Audience** — CFO, CEO, COO, CNO, Chief of Staff/CMO, or OR Manager (each with a distinct framing and metric priority)
+2. **Focus areas** — multi-select from 6 areas (block optimization, cancellations, FCOTS, overtime/turnover, executive visibility, general OR efficiency)
+3. **Product tier** — Insights Only, +OR-Dashboard, or +Day-of-Boards (pitch adjusts based on what's being sold)
+
+### Review Agent — Usage Intelligence
+A background agent generates AI-powered weekly usage reports: which questions reps are asking most, which tools the chat agent uses most frequently, which audiences get pitched most often, error patterns, and facility profile distribution. This closed the loop on whether the tool was actually being used and how.
 
 ### PDF Export
 Two export formats for leaving behind after a meeting:
 - **Board Summary** — 1-page executive view
-- **Full Report** — multi-page with benchmarks, assumptions, tier comparisons
+- **Full Report** — multi-page with benchmarks, assumptions, tier comparisons, all source citations
 
 ---
 
@@ -79,15 +95,17 @@ Two export formats for leaving behind after a meeting:
 
 ```mermaid
 flowchart TD
-    A["React Frontend\nVercel\nInput Form · Results · Chat Panel · PDF Export"] --> B["FastAPI Backend\nRailway"]
-    B --> C["/calculate\nPure Python math\nDeterministic ROI model"]
-    B --> D["/analyze\n3 LLM agents\nNarrative · Talking points · Objections"]
-    B --> E["/chat\n11-tool Claude agent\nLive what-if questions"]
-    B --> F["/pitch\nAudience generator\nCFO · COO · CNO · OR Manager"]
-    B --> G["Supabase Postgres\nSessions · Logs · Chat history"]
-    D --> H["Anthropic API\nClaude Sonnet — analysis & pitch\nClaude Haiku — chat"]
-    E --> H
-    F --> H
+    A["React Frontend\nVercel\nInput Form · Results · Chat · Value Explorer\nPitch Wizard · PDF Export · Admin"] --> B["FastAPI Backend\nRailway"]
+    B --> C["/calculate\nPure Python math\nFacility profile detection · Edge case handling"]
+    B --> D["/analyze\nAnalyst · Narrator · Advisor agents\nQuality assessment · Narrative · Objections"]
+    B --> E["/chat\n12-tool Claude agent\nWhat-if · Benchmarks · Dashboard playbooks"]
+    B --> F["/pitch\n3-step wizard\n6 audiences · 6 focus areas · 3 product tiers"]
+    B --> G["/review\nReview agent\nAI-powered weekly usage reports"]
+    B --> H["Supabase Postgres\nSessions · Logs · Chat history\nCosts · Errors"]
+    D --> I["Anthropic API\nClaude Sonnet — analysis, pitch, review\nClaude Haiku — chat"]
+    E --> I
+    F --> I
+    G --> I
 ```
 
 ---
@@ -109,6 +127,9 @@ Chat uses Claude Haiku for speed and cost; analysis and pitch generation use Cla
 **5. Audience-specific outputs over one-size-fits-all**
 Hospital deals involve 4-6 stakeholders with different incentives. Generating a CFO brief and a CNO brief from the same underlying data removes a major prep burden and ensures reps show up calibrated to each conversation.
 
+**6. Facility profiles before AI, not after**
+Running facility profile detection before any AI generation meant each agent received a pre-classified context rather than having to infer it mid-generation. The governance-focused profile in particular — triggered by high OR utilization paired with low block utilization — produces a completely different implementation roadmap than standard. Getting this classification right upstream made every downstream output more accurate.
+
 ---
 
 ## Outcomes
@@ -117,6 +138,8 @@ Hospital deals involve 4-6 stakeholders with different incentives. Generating a 
 - Improved storytelling and prospect engagement — reps can connect product capabilities to a facility's specific financial and operational situation in real time
 - Shifted ROI conversations from slide-based estimates to facility-specific, defensible projections
 - The conversational agent gives reps a way to handle live "what if" questions without breaking the flow of a meeting
+- Facility profile detection ensures high-performing facilities see credible (lower) projections — reps report this actually increases buyer trust
+- Review agent usage data confirmed which audiences get pitched most and which calculator features get used, informing product iteration
 
 ---
 
