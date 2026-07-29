@@ -148,3 +148,8 @@ Running facility profile detection before any AI generation meant each agent rec
 - **Build the calculation engine first, AI second.** I nearly inverted this. Getting the math right — especially edge cases like diminishing returns for high-performing facilities — took longer than expected and was more important than any AI feature.
 - **Reps don't read documentation.** The tool had to be self-explanatory. Every label, tooltip, and default value is product design work, not engineering work.
 - **Transparency is a feature.** Showing the assumptions behind every projection — including when they're scaled down — made the tool more credible, not less. Buyers and reps both trust it more because they can see the reasoning.
+
+
+---
+
+More from Chris Eaton, VP of Product at LiveData: [chriseatonai.com](https://chriseatonai.com) &middot; [LinkedIn](https://www.linkedin.com/in/chris-eaton-ai/)
